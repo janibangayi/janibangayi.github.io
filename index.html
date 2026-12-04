@@ -1,13 +1,170 @@
-
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8">
-    <title>Zaib Ahmad</title>
-  </head>
-  <body>
-    <h1>Hello, world!</h1>
-    <p>My janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi. janibangayi.</p>
-  <p>Hello!</p>
-  </body>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relaxing Rain Sounds</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#000;color:#ddd;font-family:system-ui,sans-serif;overflow:hidden}
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;text-align:center;padding:1rem;background:#0b0f14}
+  #start h1{font-size:clamp(1.4rem,4vw,2.2rem);font-weight:600}
+  #start p{color:#8a95a3}
+  #play{width:84px;height:84px;border-radius:50%;border:0;background:#fff;cursor:pointer;display:grid;place-items:center}
+  #play::after{content:"";border-left:26px solid #0b0f14;border-top:16px solid transparent;border-bottom:16px solid transparent;margin-left:6px}
+  #play:focus-visible{outline:4px solid #5aa9ff;outline-offset:4px}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:none;background:#000}
+  #after{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;background:rgba(0,0,0,.85);text-align:center;padding:1rem}
+  #after h2{font-size:clamp(2rem,8vw,4rem);color:#ff2a2a}
+  #after button{padding:.8rem 1.6rem;font-size:1.1rem;border-radius:999px;border:0;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h1>Relaxing Rain Sounds, 10 Hours</h1>
+  <p>Press play, close your eyes, and unwind.</p>
+  <button id="play" aria-label="Play"></button>
+</div>
+
+<canvas id="scare"></canvas>
+
+<div id="after">
+  <h2>Gotcha.</h2>
+  <p>Hope your heart is still beating.</p>
+  <button id="again" type="button">Go again</button>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var canvas = $("scare"), ctx = canvas.getContext("2d");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var audio, raf, running = false;
+
+  function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+  addEventListener("resize", resize);
+
+  /* Scream built from raw sound waves, so no audio file is needed */
+  function scream(){
+    try{
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      var t = audio.currentTime, dur = 2.4;
+      var master = audio.createGain();
+      var comp = audio.createDynamicsCompressor();
+      master.gain.setValueAtTime(0.55, t);
+      master.gain.linearRampToValueAtTime(0, t + dur);
+      master.connect(comp); comp.connect(audio.destination);
+
+      [880, 1320, 1760].forEach(function(f, i){
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.type = i ? "square" : "sawtooth";
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * 1.6, t + 0.5);
+        o.frequency.exponentialRampToValueAtTime(f * 0.7, t + dur);
+        var lfo = audio.createOscillator(), lg = audio.createGain();
+        lfo.frequency.value = 18 + i * 7; lg.gain.value = 60;
+        lfo.connect(lg); lg.connect(o.frequency);
+        g.gain.value = 0.25;
+        o.connect(g); g.connect(master);
+        o.start(t); lfo.start(t); o.stop(t + dur); lfo.stop(t + dur);
+      });
+
+      var buf = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      var n = audio.createBufferSource(), ng = audio.createGain();
+      n.buffer = buf; ng.gain.value = 0.35;
+      n.connect(ng); ng.connect(master); n.start(t);
+    }catch(e){}
+  }
+
+  /* The face */
+  function face(cx, cy, s, shake){
+    var j = function(){ return (Math.random() - .5) * shake; };
+    ctx.save();
+    ctx.translate(cx + j(), cy + j());
+    ctx.scale(s, s);
+
+    // head
+    var g = ctx.createRadialGradient(0, -40, 40, 0, 0, 340);
+    g.addColorStop(0, "#e9e6d8"); g.addColorStop(1, "#6d6a5c");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, 230, 300, 0, 0, Math.PI * 2); ctx.fill();
+
+    // eye sockets
+    ctx.fillStyle = "#000";
+    [-95, 95].forEach(function(x){
+      ctx.beginPath(); ctx.ellipse(x, -70, 62, 82, x < 0 ? -.2 : .2, 0, Math.PI * 2); ctx.fill();
+    });
+    // glowing pupils
+    ctx.fillStyle = "#ff1a1a";
+    [-95, 95].forEach(function(x){
+      ctx.beginPath(); ctx.arc(x + j() * .3, -62, 12, 0, Math.PI * 2); ctx.fill();
+    });
+    // nose
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-24, 62); ctx.lineTo(24, 62); ctx.closePath(); ctx.fill();
+    // mouth, stretched wide open
+    ctx.beginPath(); ctx.ellipse(0, 175, 105, 105 + Math.random() * 12, 0, 0, Math.PI * 2); ctx.fill();
+    // teeth
+    ctx.fillStyle = "#d9d5c0";
+    for (var k = -4; k <= 4; k++){
+      ctx.fillRect(k * 21 - 8, 100, 15, 34);
+      ctx.fillRect(k * 21 - 8, 216, 15, 30);
+    }
+    // cracks
+    ctx.strokeStyle = "#000"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(40, -270); ctx.lineTo(10, -190); ctx.lineTo(55, -140); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-170, 20); ctx.lineTo(-120, 70); ctx.lineTo(-150, 120); ctx.stroke();
+    ctx.restore();
+  }
+
+  function run(){
+    var t0 = performance.now();
+    (function frame(now){
+      var t = (now - t0) / 1000;
+      if (t > 2.6){ end(); return; }
+      var s = Math.min(1.9, 0.25 + t * 4.2);
+      var shake = reduce ? 0 : 36;
+      // single white flash at the start, then red tint (no strobing)
+      ctx.fillStyle = t < 0.08 ? "#fff" : "#140000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      var scale = Math.min(canvas.width, canvas.height) / 700 * s;
+      face(canvas.width / 2, canvas.height / 2, scale, shake);
+      var v = ctx.createRadialGradient(canvas.width/2, canvas.height/2, canvas.height*.2, canvas.width/2, canvas.height/2, canvas.height*.9);
+      v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.85)");
+      ctx.fillStyle = v; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      raf = requestAnimationFrame(frame);
+    })(t0);
+  }
+
+  function end(){
+    running = false;
+    $("after").style.display = "flex";
+    $("again").focus();
+  }
+
+  function start(){
+    if (running) return;
+    running = true;
+    $("start").style.display = "none";
+    $("after").style.display = "none";
+    canvas.style.display = "block";
+    resize();
+    var el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(function(){});
+    // short fake silence for tension
+    setTimeout(function(){ scream(); run(); }, 1800);
+  }
+
+  $("play").addEventListener("click", start);
+  $("again").addEventListener("click", function(){
+    cancelAnimationFrame(raf);
+    $("after").style.display = "none";
+    running = false;
+    start();
+  });
+})();
+</script>
+</body>
 </html>
